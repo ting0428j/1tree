@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>閱讀小達人｜窗口邊的臺灣欒樹</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", sans-serif;
+    min-height: 100vh;
+    background: linear-gradient(160deg, #ffe4ef 0%, #fff3f8 45%, #ffd6e7 100%);
+    color: #6b3a52;
+    padding: 24px 16px 48px;
+    overflow-x: hidden;
+  }
+  .petal {
+    position: fixed; top: -40px; font-size: 20px; opacity: .6;
+    animation: fall linear infinite; pointer-events: none; z-index: 0;
+  }
+  @keyframes fall { to { transform: translateY(110vh) rotate(360deg); } }
+  .wrap { max-width: 760px; margin: 0 auto; position: relative; z-index: 1; }
+
+  header {
+    display: flex; align-items: center; gap: 16px;
+    background: #fff; border-radius: 28px; padding: 18px 24px;
+    box-shadow: 0 8px 24px rgba(230, 120, 160, .25);
+    margin-bottom: 20px;
+  }
+  header svg { width: 96px; height: 110px; flex-shrink: 0; }
+  header h1 { font-size: 26px; color: #d45b87; }
+  header p { font-size: 15px; color: #9a6a80; margin-top: 4px; }
+
+  /* 測驗切換 */
+  .tabs {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;
+    margin-bottom: 20px;
+  }
+  .tab {
+    background: #fff; border: 3px solid #ffd1e3; border-radius: 20px;
+    padding: 12px 8px; cursor: pointer; font-family: inherit; color: #9a4a6c;
+    text-align: center; transition: transform .15s, background .2s;
+    display: flex; flex-direction: column; gap: 4px; align-items: center;
+  }
+  .tab:hover { transform: translateY(-2px); background: #fff5f9; }
+  .tab.active { background: linear-gradient(90deg, #ff9ec4, #ff6fa5); color: #fff; border-color: #ff6fa5; }
+  .tab-no { font-size: 13px; font-weight: 700; opacity: .9; }
+  .tab-title { font-size: 15px; font-weight: 700; }
+  .tab-stat { font-size: 13px; }
+
+  /* 計分欄 */
+  .scorebar {
+    background: #fff; border-radius: 20px; padding: 14px 20px;
+    display: flex; align-items: center; justify-content: space-between;
+    box-shadow: 0 6px 18px rgba(230, 120, 160, .2); margin-bottom: 20px;
+    flex-wrap: wrap; gap: 10px;
+  }
+  .score-item { font-size: 18px; font-weight: 700; color: #d45b87; }
+  .score-item span { font-size: 28px; color: #e8447a; }
+  .progress {
+    width: 100%; height: 12px; background: #ffe0ec; border-radius: 10px; overflow: hidden;
+    margin-top: 6px;
+  }
+  .progress-fill {
+    height: 100%; width: 0%; border-radius: 10px;
+    background: linear-gradient(90deg, #ff9ec4, #ff6fa5);
+    transition: width .5s ease;
+  }
+
+  /* 課文 */
+  .passage-card {
+    background: #fff; border-radius: 28px; padding: 20px 22px;
+    box-shadow: 0 8px 24px rgba(230, 120, 160, .2); margin-bottom: 20px;
+  }
+  .passage-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .passage-head h2 { font-size: 20px; color: #d45b87; }
+  .passage-head small { font-size: 14px; color: #9a6a80; }
+  .read-btn {
+    background: #fff0f6; color: #c2507c; border: 2px solid #ffb3cf;
+    border-radius: 24px; padding: 8px 18px; font-size: 16px; font-weight: 700;
+    font-family: inherit; cursor: pointer; transition: background .2s, transform .15s;
+  }
+  .read-btn:hover { background: #ffe0ec; transform: translateY(-1px); }
+  .passage-body { margin-top: 14px; font-size: 17px; line-height: 2; color: #5a2d44; }
+  .passage-body p { text-indent: 2em; margin-bottom: 8px; }
+  .hidden { display: none !important; }
+
+  /* 題目卡片 */
+  .card {
+    background: #fff; border-radius: 28px; padding: 26px 22px 30px;
+    box-shadow: 0 10px 30px rgba(230, 120, 160, .25);
+  }
+  .quiz-title { font-size: 18px; font-weight: 700; color: #d45b87; margin-bottom: 12px; }
+  .qno {
+    display: inline-block; background: #ffb3cf; color: #fff;
+    padding: 4px 16px; border-radius: 20px; font-weight: 700; font-size: 15px;
+  }
+  .question {
+    font-size: 20px; line-height: 1.8; margin: 14px 0 20px; color: #5a2d44; font-weight: 500;
+  }
+  .speak-row { display: flex; gap: 10px; flex-wrap: wrap; margin: 0 0 18px; }
+  .speak-btn {
+    background: #fff0f6; color: #c2507c; border: 2px solid #ffb3cf;
+    border-radius: 24px; padding: 8px 18px; font-size: 16px; font-weight: 700;
+    font-family: inherit; cursor: pointer; transition: background .2s, transform .15s;
+  }
+  .speak-btn:hover { background: #ffe0ec; transform: translateY(-1px); }
+
+  /* 田字型選項 */
+  .tian {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+    background: #ffb3cf; border: 6px solid #ffb3cf; border-radius: 22px;
+    overflow: hidden;
+  }
+  .opt {
+    background: #fff8fb; border: none; padding: 18px 14px; min-height: 88px;
+    font-size: 17px; line-height: 1.6; color: #5a2d44; cursor: pointer;
+    text-align: left; font-family: inherit; transition: background .2s, transform .15s;
+    display: flex; gap: 10px; align-items: flex-start;
+  }
+  .opt:hover:not(:disabled) { background: #ffe9f2; transform: scale(1.02); }
+  .opt .label {
+    flex-shrink: 0; width: 30px; height: 30px; border-radius: 50%;
+    background: #ffd1e3; color: #c2507c; font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .opt.correct { background: #d8f5df; }
+  .opt.correct .label { background: #5cc17a; color: #fff; }
+  .opt.wrong { background: #ffe0e0; animation: shake .45s; }
+  .opt.wrong .label { background: #ff8c8c; color: #fff; }
+  .opt:disabled { cursor: default; }
+  @keyframes shake {
+    0%,100% { transform: translateX(0); }
+    20% { transform: translateX(-8px); }
+    40% { transform: translateX(8px); }
+    60% { transform: translateX(-6px); }
+    80% { transform: translateX(6px); }
+  }
+
+  .feedback {
+    margin-top: 18px; min-height: 60px; text-align: center;
+    font-size: 20px; font-weight: 700; line-height: 1.6;
+  }
+  .feedback.good { color: #3aa363; animation: pop .5s ease; }
+  .feedback.try { color: #e0708f; }
+  @keyframes pop {
+    0% { transform: scale(.6); opacity: 0; }
+    70% { transform: scale(1.1); opacity: 1; }
+    100% { transform: scale(1); }
+  }
+
+  .btn-row { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 8px; }
+  .next-btn {
+    background: linear-gradient(90deg, #ff9ec4, #ff6fa5);
+    color: #fff; border: none; border-radius: 30px; padding: 12px 36px;
+    font-size: 18px; font-weight: 700; cursor: pointer; font-family: inherit;
+    box-shadow: 0 6px 16px rgba(255, 111, 165, .4); display: none;
+  }
+  .next-btn:hover { transform: translateY(-2px); }
+  .next-btn.alt { background: #fff; color: #d45b87; border: 2px solid #ffb3cf; box-shadow: none; display: inline-block; }
+
+  /* 完成畫面 */
+  .finish { text-align: center; display: none; }
+  .finish h2 { font-size: 30px; color: #d45b87; margin: 10px 0; }
+  .finish .score-big { font-size: 56px; font-weight: 900; color: #e8447a; margin: 10px 0; }
+  .finish p { font-size: 18px; line-height: 1.8; margin-bottom: 16px; }
+  .finish .clap { font-size: 46px; animation: bounce 1s infinite; display: inline-block; }
+  @keyframes bounce {
+    0%,100% { transform: translateY(0) rotate(-6deg); }
+    50% { transform: translateY(-10px) rotate(6deg); }
+  }
+
+  @media (max-width: 560px) {
+    header { flex-direction: column; text-align: center; }
+    .tab-title { font-size: 13px; }
+    .opt { font-size: 16px; padding: 14px 10px; }
+    .question { font-size: 18px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+  <header>
+    <svg viewBox="0 0 120 130" aria-hidden="true">
+      <rect x="54" y="70" width="12" height="55" rx="4" fill="#9c6b4e"/>
+      <path d="M60 90 L44 72 M60 84 L76 66" stroke="#9c6b4e" stroke-width="5" stroke-linecap="round"/>
+      <circle cx="30" cy="48" r="22" fill="#8fc77a"/>
+      <circle cx="58" cy="32" r="26" fill="#7fb96a"/>
+      <circle cx="90" cy="50" r="22" fill="#8fc77a"/>
+      <circle cx="60" cy="56" r="24" fill="#9ed286"/>
+      <g fill="#ffd84d">
+        <circle cx="44" cy="22" r="4"/><circle cx="50" cy="16" r="4"/><circle cx="56" cy="22" r="4"/>
+        <circle cx="74" cy="20" r="4"/><circle cx="80" cy="26" r="4"/><circle cx="68" cy="14" r="4"/>
+        <circle cx="22" cy="40" r="4"/><circle cx="96" cy="40" r="4"/>
+      </g>
+      <g fill="#f4a0b8">
+        <ellipse cx="36" cy="62" rx="4" ry="6"/>
+        <ellipse cx="84" cy="66" rx="4" ry="6"/>
+        <ellipse cx="62" cy="78" rx="4" ry="6"/>
+      </g>
+      <path d="M10 124 Q60 114 110 124 L110 128 L10 128 Z" fill="#b8e0a0"/>
+      <circle cx="98" cy="30" r="5" fill="#b08a6e"/>
+      <circle cx="102" cy="27" r="3" fill="#b08a6e"/>
+      <path d="M96 30 L90 28 L95 32 Z" fill="#e0b050"/>
+    </svg>
+    <div>
+      <h1>閱讀小達人　🌸</h1>
+      <p>課文：第一課　窗口邊的臺灣欒樹　王素涼<br>共三組測驗、30 題，由淺入深，可自由切換！</p>
+    </div>
+  </header>
+
+  <!-- 測驗切換 -->
+  <div class="tabs" id="tabs"></div>
+
+  <!-- 計分欄 -->
+  <div class="scorebar">
+    <div class="score-item">題號：<span id="qCount">1</span> / 10</div>
+    <div class="score-item">本組得分：<span id="scoreNum">0</span> 分</div>
+    <div class="score-item">三組總分：<span id="totalScore">0</span> 分</div>
+    <div style="width:100%">
+      <div class="progress"><div class="progress-fill" id="progressFill"></div></div>
+    </div>
+  </div>
+
+  <!-- 課文 -->
+  <div class="passage-card">
+    <div class="passage-head">
+      <div>
+        <h2>第一課　窗口邊的臺灣欒樹</h2>
+        <small>王素涼</small>
+      </div>
+      <button class="read-btn" id="readToggle">📖 看課文</button>
+    </div>
+    <div class="passage-body hidden" id="passageBody"></div>
+  </div>
+
+  <!-- 題目區 -->
+  <div class="card" id="quizCard">
+    <div class="quiz-title" id="quizTitle"></div>
+    <span class="qno" id="qLabel">第 1 題</span>
+    <p class="question" id="questionText"></p>
+    <div class="speak-row">
+      <button class="speak-btn" onclick="speakQuestion()">🔊 朗讀題目</button>
+      <button class="speak-btn" onclick="speakOptions()">🔊 朗讀選項</button>
+    </div>
+    <div class="tian" id="options"></div>
+    <div class="feedback" id="feedback"></div>
+    <div class="btn-row">
+      <button class="next-btn" id="nextBtn">下一題 ▶</button>
+    </div>
+  </div>
+
+  <!-- 完成畫面 -->
+  <div class="card finish" id="finishCard">
+    <svg viewBox="0 0 120 130" width="110" height="120" aria-hidden="true">
+      <rect x="54" y="70" width="12" height="55" rx="4" fill="#9c6b4e"/>
+      <circle cx="30" cy="48" r="22" fill="#8fc77a"/>
+      <circle cx="58" cy="32" r="26" fill="#7fb96a"/>
+      <circle cx="90" cy="50" r="22" fill="#8fc77a"/>
+      <circle cx="60" cy="56" r="24" fill="#9ed286"/>
+      <g fill="#ffd84d">
+        <circle cx="44" cy="22" r="4"/><circle cx="50" cy="16" r="4"/><circle cx="56" cy="22" r="4"/>
+        <circle cx="74" cy="20" r="4"/><circle cx="80" cy="26" r="4"/><circle cx="68" cy="14" r="4"/>
+      </g>
+      <path d="M10 124 Q60 114 110 124 L110 128 L10 128 Z" fill="#b8e0a0"/>
+    </svg>
+    <h2 id="finishTitle">測驗完成啦！</h2>
+    <p>你真的好認真，窗口邊的臺灣欒樹都為你鼓掌！</p>
+    <div class="clap">👏👏👏</div>
+    <div class="score-big" id="finalScore">0 分</div>
+    <p id="finalMsg"></p>
+    <div class="btn-row">
+      <button class="next-btn alt" id="restartBtn">再玩一次 🔄</button>
+      <button class="next-btn" id="nextQuizBtn">挑戰下一組 ▶</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  /* ===== 課文 ===== */
+  const lessonParagraphs = [
+    "我家在一所學校的圍牆邊。沿著圍牆，學校種了一排臺灣欒樹，已經十五年了。我們天天看著臺灣欒樹，現在它們長到我家三樓的窗口邊。每天一早打開窗戶，風一吹，臺灣欒樹就像在和我們揮手，然後靜靜的守在窗口旁，等待我們放學回家。",
+    "多年來，窗口邊的臺灣欒樹一直是個浪漫的藝術家，展現四季不同的風采。",
+    "春天時，素淨的枝條，悄悄掛上一串串嫩葉，好像要我們張大雙眼，仔細觀察它們的成長。",
+    "不知不覺來到了夏天，我們才發現那一樹的繁華墨綠，早已吸引三五成群的麻雀前來，在綠葉間開心的玩起捉迷藏。",
+    "秋天是臺灣欒樹最多采多姿的時節。先是樹上開滿一簇一簇的黃花，幾週後，結出淡紅色的果實，一看就知道收穫的季節到了！",
+    "到了冬天，它們更是體貼入微，連忙脫去身上的黃葉，好讓我們能享受陽光的溫暖。脫去了黃葉的臺灣欒樹，在風裡早早休息，等待明年春天到來，迎接又一個新的開始。",
+    "窗口邊的臺灣欒樹像一幅風景畫。我們在窗邊擺了一張特別長的書桌，每天晚上全家人坐在窗前話家常，或做著自己喜歡的事，它們只是靜靜相伴。有了它們，我家因而充滿藝術氣息。"
+  ];
+
+  /* ===== 三組測驗，每組 10 題，共 30 題，皆不重複 ===== */
+  const quizzes = [
+    {
+      title: "第一組　感受與情意",
+      level: "⭐ 入門",
+      questions: [
+        {
+          q: "課文說「風一吹，臺灣欒樹就像在和我們揮手」。作者這樣寫，表達他對臺灣欒樹的什麼感覺？",
+          options: ["很害怕，想趕快離開", "很親切，覺得樹像好朋友", "很生氣，覺得樹吵鬧", "很難過，覺得樹很可憐"],
+          answer: 1
+        },
+        {
+          q: "作者說窗口邊的臺灣欒樹「一直是個浪漫的藝術家」。這是在說，臺灣欒樹最特別的地方是什麼？",
+          options: ["會畫出很多圖畫", "每個季節都有不同的美麗模樣", "會唱好聽的歌", "很會煮好吃的東西"],
+          answer: 1
+        },
+        {
+          q: "春天時，樹上長出嫩葉，課文說它們「好像要我們張大雙眼，仔細觀察」。這句話想告訴我們什麼？",
+          options: ["春天的樹很危險，要小心", "春天的新葉變化很有趣，值得用心看", "春天的樹很快就會枯萎", "春天要早點去睡覺"],
+          answer: 1
+        },
+        {
+          q: "夏天時，麻雀在綠葉間玩捉迷藏。作者這樣寫，主要想表現夏天的什麼樣子？",
+          options: ["夏天很熱，大家都躲起來", "樹葉茂盛，充滿生氣與歡樂", "麻雀很怕人，不敢靠近", "樹葉都掉光了，很冷清"],
+          answer: 1
+        },
+        {
+          q: "秋天，臺灣欒樹結出淡紅色的果實，作者說「一看就知道收穫的季節到了」。這表示秋天的變化是怎樣的？",
+          options: ["很隱密，要仔細找才看得到", "很明顯，一眼就能感受到季節的變化", "很奇怪，讓人分不清季節", "很短暫，過了就不見了"],
+          answer: 1
+        },
+        {
+          q: "冬天，樹葉紛紛落下，課文說它們「體貼入微」。作者用這個詞，是把臺灣欒樹比作什麼樣的人？",
+          options: ["很懶惰、什麼都不做的人", "很愛生氣、常常吵鬧的人", "細心為別人著想、懂得體貼的朋友", "很會賺錢、做生意的人"],
+          answer: 2
+        },
+        {
+          q: "冬天的樹「早早休息，等待明年春天到來，迎接又一個新的開始」。這段話傳達出什麼樣的心情？",
+          options: ["冬天很可怕，樹都要死了", "冬天雖然冷清，但心裡充滿希望", "樹很討厭春天，不想醒來", "樹要搬家到別的地方去了"],
+          answer: 1
+        },
+        {
+          q: "作者說「窗口邊的臺灣欒樹像一幅風景畫」。這句話最接近哪一個意思？",
+          options: ["窗外的樹很美，像畫一樣好看", "作者很喜歡畫畫，常常畫樹", "窗戶上真的畫了一棵樹", "樹上掛滿了很多畫"],
+          answer: 0
+        },
+        {
+          q: "全家人在窗前話家常，臺灣欒樹「只是靜靜相伴」。作者想表達，臺灣欒樹在家人心中是什麼樣的存在？",
+          options: ["一個很吵鬧的鄰居", "一個需要費心照顧的負擔", "一個默默陪伴、讓人安心的好朋友", "一個擋住陽光的討厭東西"],
+          answer: 2
+        },
+        {
+          q: "文章最後說「有了它們，我家因而充滿藝術氣息」。讀完全文，你覺得作者最想告訴我們什麼？",
+          options: ["買房子時一定要選有樹的地方", "學校的樹要定期修剪，才會好看", "生活中的自然景物，能帶給我們美好的感受與陪伴", "大人應該多花時間去學畫畫"],
+          answer: 2
+        }
+      ]
+    },
+    {
+      title: "第二組　語意理解",
+      level: "⭐⭐ 進階",
+      questions: [
+        {
+          q: "每天一早風吹來，樹「靜靜的守在窗口旁，等待我們放學回家」。從「等待」兩個字，可以感受到什麼？",
+          options: ["樹很無聊，只能等人來", "樹像在默默關心、等候家人，很有陪伴的感覺", "樹很怕黑，想早點回家", "樹想離開學校"],
+          answer: 1
+        },
+        {
+          q: "課文用春、夏、秋、冬四段來寫樹，這樣安排主要是為了什麼？",
+          options: ["讓讀者背下一年有四季", "依照季節的順序，呈現樹在一年中不同的美", "說明樹每季都要換一種葉子", "介紹四季的天氣變化"],
+          answer: 1
+        },
+        {
+          q: "夏天「那一樹的繁華墨綠」，作者用「繁華」形容樹，這表示夏天的樹是怎樣的？",
+          options: ["枯黃稀疏，很冷清", "枝葉茂密，生機旺盛", "光禿禿的，只剩下樹幹", "開滿了貴重的寶石"],
+          answer: 1
+        },
+        {
+          q: "秋天「一看就知道收穫的季節到了」。作者用「收穫」一詞，表達秋天給人的感覺是什麼？",
+          options: ["充實、有成果，讓人覺得喜悅", "寂寞、難過，讓人想哭", "緊張、害怕，讓人想躲起來", "無聊、沒事做，讓人打哈欠"],
+          answer: 0
+        },
+        {
+          q: "冬天樹「連忙脫去身上的黃葉，好讓我們能享受陽光的溫暖」。作者為什麼說樹「體貼」？",
+          options: ["樹為了讓陽光照進窗口，先脫去葉子，替人著想", "樹想和人比誰更高", "樹要把葉子送給麻雀", "樹想要躲起來不見人"],
+          answer: 0
+        },
+        {
+          q: "春天的樹「好像要我們張大雙眼，仔細觀察它們的成長」。作者用「張大雙眼」，想表達什麼心情？",
+          options: ["希望大家驚訝地注意到樹的變化，珍惜生命的成長", "希望大家感到害怕", "希望大家閉上眼睛睡覺", "希望大家忘記春天的事"],
+          answer: 0
+        },
+        {
+          q: "作者說「我們在窗邊擺了一張特別長的書桌」，又說全家人在窗前話家常。這些描寫共同表現了什麼？",
+          options: ["窗邊是全家人喜歡聚在一起的溫馨地方", "作者想賣掉房子", "書桌太長，很不方便用", "作者不喜歡窗外的樹"],
+          answer: 0
+        },
+        {
+          q: "文章開頭說「已經十五年了」，這個時間細節讓人感覺到什麼？",
+          options: ["樹和這個家相處了很久，有深厚的情感與回憶", "樹很快就會死掉", "樹是剛種下的新樹", "作者不喜歡這棵樹"],
+          answer: 0
+        },
+        {
+          q: "文章中「我們天天看著臺灣欒樹」，「天天」一詞表現出什麼？",
+          options: ["作者每天都注意、陪伴著這棵樹，感情慢慢變深", "作者每天都很忙", "樹每天都在長高", "作者每天都很討厭看樹"],
+          answer: 0
+        },
+        {
+          q: "文章中多次用「像」或「好像」來寫樹（揮手、藝術家、風景畫、張大雙眼）。這種寫法的好處是什麼？",
+          options: ["把樹寫得像人或畫一樣生動，讓讀者感受到樹的可愛與美", "讓文章變得比較長", "說明樹其實不是真的樹", "讓讀者不容易看懂文章"],
+          answer: 0
+        }
+      ]
+    },
+    {
+      title: "第三組　推論與寫作手法",
+      level: "⭐⭐⭐ 挑戰",
+      questions: [
+        {
+          q: "作者說臺灣欒樹「一直是個浪漫的藝術家」，全文最後又說「有了它們，我家因而充滿藝術氣息」。這前後呼應，可以看出作者的寫作目的是什麼？",
+          options: ["藉由「藝術」的比喻，說明自然景物帶給生活的美感與豐富", "介紹藝術家的生活", "推銷畫畫用的工具", "批評學校的藝術課"],
+          answer: 0
+        },
+        {
+          q: "文章每一季都先寫樹的變化，再寫人或麻雀的反應，如「張大雙眼」、「麻雀玩捉迷藏」、「收穫」、「享受陽光」。這樣的安排說明了什麼？",
+          options: ["自然的變化與人的生活互相影響，彼此緊密相連", "作者只喜歡寫小鳥", "人和樹之間沒有任何關係", "冬天是全文最重要的季節"],
+          answer: 0
+        },
+        {
+          q: "冬天的樹「早早休息，等待明年春天到來，迎接又一個新的開始」。這段話所表達的生命態度，最接近下列哪一項？",
+          options: ["順應季節，在低潮時休息，並懷抱希望迎接新的開始", "冬天什麼都不能做，只能等待", "要一直停留在最美的季節裡", "遇到困難就應該逃避"],
+          answer: 0
+        },
+        {
+          q: "秋天的「黃花」與冬天的「黃葉」都提到「黃」色。作者這樣安排，有什麼作用？",
+          options: ["用同樣的顏色串起秋冬的變化，讓讀者看見時間循環流動", "作者沒注意到，只是重複用字", "說明樹只有黃色一種顏色", "讓讀者分不清哪一季是哪一季"],
+          answer: 0
+        },
+        {
+          q: "「風一吹，臺灣欒樹就像在和我們揮手」、「靜靜的守在窗口旁，等待我們放學回家」，這些描寫主要運用了哪一種寫作手法？",
+          options: ["擬人", "誇飾", "排比", "對偶"],
+          answer: 0
+        },
+        {
+          q: "作者說「多年來，窗口邊的臺灣欒樹一直是個浪漫的藝術家」。為什麼要特別強調「多年來」？",
+          options: ["強調樹陪伴這個家很久了，四季的變化都默默看在眼裡", "說明樹只活了很多年", "說明作者已經很老了", "說明樹很快就會枯萎"],
+          answer: 0
+        },
+        {
+          q: "作者寫「每天晚上全家人坐在窗前話家常，或做著自己喜歡的事，它們只是靜靜相伴」。這段描寫最能表現出什麼？",
+          options: ["家人與自然的景色一起生活，形成溫馨自在的氛圍", "家人很忙，沒有時間聊天", "家人討厭窗外的樹", "家人想搬到鄉下去住"],
+          answer: 0
+        },
+        {
+          q: "文章從「我家在一所學校的圍牆邊」寫起，最後又回到「我家因而充滿藝術氣息」。這樣的寫法，在寫作上叫做什麼？",
+          options: ["首尾呼應", "先總說、再分說", "倒敘", "對話"],
+          answer: 0
+        },
+        {
+          q: "文章開頭交代了樹在學校圍牆邊，又寫到它長到我家三樓的窗口。這樣安排背景的作用是什麼？",
+          options: ["交代樹的位置，讓讀者知道樹與作者的家緊緊相連", "說明學校的規模很大", "說明作者很喜歡上學", "說明樹以後會被移到學校去"],
+          answer: 0
+        },
+        {
+          q: "如果要替這篇課文選一個最能表現主旨的題目，下面哪一個最適合？",
+          options: ["窗口邊的四季陪伴", "學校的圍牆", "如何照顧臺灣欒樹", "我的三樓房間"],
+          answer: 0
+        }
+      ]
+    }
+  ];
+
+  const PRAISE = ["太棒了！", "你真聰明！", "好棒好棒！", "你好厲害！", "讀得真仔細！", "你是閱讀小達人！"];
+  const CHEER_TEXT = ["👏 歡呼！耶～", "🎉 哇！答對了！", "🌟 好厲害！"];
+  const LETTERS = ["1", "2", "3", "4"];
+  const GROUP_NUM = ["一", "二", "三"];
+
+  // 每組的進度與分數都會保留，切換組別不會遺失
+  const state = quizzes.map(() => ({ current: 0, score: 0, finished: false }));
+  let active = 0, attempts = 0, locked = false;
+
+  const $ = id => document.getElementById(id);
+
+  /* ===== 音效（Web Audio，不需外部檔案）===== */
+  let audioCtx = null;
+  function getCtx() {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    return audioCtx;
+  }
+  function playCheer() {
+    const ctx = getCtx(), now = ctx.currentTime;
+    [523, 659, 784, 1047].forEach((f, i) => {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = "triangle"; o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, now + i * 0.12);
+      g.gain.exponentialRampToValueAtTime(0.3, now + i * 0.12 + 0.03);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.12 + 0.35);
+      o.connect(g).connect(ctx.destination);
+      o.start(now + i * 0.12); o.stop(now + i * 0.12 + 0.4);
+    });
+  }
+  function playApplause() {
+    const ctx = getCtx(), dur = 3, rate = ctx.sampleRate;
+    const buf = ctx.createBuffer(1, rate * dur, rate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < data.length; i++) {
+      const t = i / rate;
+      const pulse = Math.pow(Math.abs(Math.sin(Math.PI * 9 * t)), 6);
+      data[i] = (Math.random() * 2 - 1) * pulse * (1 - t / dur) * 0.6;
+    }
+    const src = ctx.createBufferSource(), filter = ctx.createBiquadFilter();
+    filter.type = "bandpass"; filter.frequency.value = 1800; filter.Q.value = 0.8;
+    src.buffer = buf; src.connect(filter).connect(ctx.destination); src.start();
+  }
+  function playGentle() {
+    const ctx = getCtx(), now = ctx.currentTime;
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = "sine"; o.frequency.setValueAtTime(330, now);
+    o.frequency.exponentialRampToValueAtTime(260, now + 0.25);
+    g.gain.setValueAtTime(0.2, now);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.3);
+    o.connect(g).connect(ctx.destination); o.start(now); o.stop(now + 0.3);
+  }
+
+  /* ===== 語音朗讀（瀏覽器內建 Web Speech API）===== */
+  function speak(text) {
+    if (!("speechSynthesis" in window)) return;
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = "zh-TW";
+    u.rate = 0.9;
+    const voices = speechSynthesis.getVoices();
+    const v = voices.find(x => x.lang === "zh-TW") || voices.find(x => x.lang.startsWith("zh"));
+    if (v) u.voice = v;
+    speechSynthesis.speak(u);
+  }
+  function speakQuestion() {
+    speak(quizzes[active].questions[state[active].current].q);
+  }
+  function speakOptions() {
+    const item = quizzes[active].questions[state[active].current];
+    speak(item.options.map((t, i) => `選項${LETTERS[i]}，${t}`).join("。"));
+  }
+
+  /* ===== 畫面 ===== */
+  function totalScore() {
+    return state.reduce((sum, s) => sum + s.score, 0);
+  }
+
+  function renderTabs() {
+    const wrap = $("tabs");
+    wrap.innerHTML = "";
+    quizzes.forEach((qz, i) => {
+      const b = document.createElement("button");
+      b.className = "tab" + (i === active ? " active" : "");
+      const no = document.createElement("span");
+      no.className = "tab-no";
+      no.textContent = `第 ${GROUP_NUM[i]} 組`;
+      const title = document.createElement("span");
+      title.className = "tab-title";
+      title.textContent = qz.title.replace(/^第.組\s*/, "");
+      const stat = document.createElement("span");
+      stat.className = "tab-stat";
+      stat.textContent = state[i].finished ? `✔ ${state[i].score} 分` : qz.level;
+      b.append(no, title, stat);
+      b.onclick = () => switchQuiz(i);
+      wrap.appendChild(b);
+    });
+  }
+
+  function switchQuiz(i) {
+    if ("speechSynthesis" in window) speechSynthesis.cancel();
+    active = i;
+    renderAll(false);
+  }
+
+  function renderAll(celebrate) {
+    const qz = quizzes[active], s = state[active];
+    renderTabs();
+    const body = $("passageBody");
+    body.innerHTML = "";
+    lessonParagraphs.forEach(par => {
+      const el = document.createElement("p");
+      el.textContent = par;
+      body.appendChild(el);
+    });
+    $("totalScore").textContent = totalScore();
+    $("quizTitle").textContent = qz.title;
+
+    if (s.finished) {
+      showFinish(celebrate);
+    } else {
+      $("quizCard").classList.remove("hidden");
+      $("finishCard").style.display = "none";
+      renderQuestion();
+    }
+  }
+
+  function renderQuestion() {
+    const s = state[active];
+    const item = quizzes[active].questions[s.current];
+    if ("speechSynthesis" in window) speechSynthesis.cancel();
+    locked = false; attempts = 0;
+    $("qLabel").textContent = `第 ${s.current + 1} 題`;
+    $("qCount").textContent = s.current + 1;
+    $("scoreNum").textContent = s.score;
+    $("questionText").textContent = item.q;
+    $("feedback").textContent = "";
+    $("feedback").className = "feedback";
+    $("nextBtn").style.display = "none";
+    $("progressFill").style.width = (s.current / 10 * 100) + "%";
+
+    const wrap = $("options");
+    wrap.innerHTML = "";
+    item.options.forEach((text, i) => {
+      const b = document.createElement("button");
+      b.className = "opt";
+      b.innerHTML = `<span class="label">${LETTERS[i]}</span><span></span>`;
+      b.querySelector("span:last-child").textContent = text;
+      b.onclick = () => choose(i, b);
+      wrap.appendChild(b);
+    });
+  }
+
+  function choose(i, btn) {
+    if (locked || btn.disabled) return;
+    const s = state[active];
+    const item = quizzes[active].questions[s.current];
+    const fb = $("feedback");
+
+    if (i === item.answer) {
+      locked = true;
+      const gained = attempts === 0 ? 10 : 5;
+      s.score += gained;
+      $("scoreNum").textContent = s.score;
+      $("totalScore").textContent = totalScore();
+      btn.classList.add("correct");
+      document.querySelectorAll(".opt").forEach(o => o.disabled = true);
+
+      const praise = PRAISE[Math.floor(Math.random() * PRAISE.length)];
+      const cheer = CHEER_TEXT[Math.floor(Math.random() * CHEER_TEXT.length)];
+      fb.className = "feedback good";
+      fb.innerHTML = `${cheer}<br>${praise}（+${gained} 分）`;
+      playCheer();
+      launchConfetti();
+      setTimeout(() => speak("以晴好棒"), 700);
+
+      const isLast = s.current === 9;
+      $("nextBtn").textContent = isLast ? "看看我的成績 🏆" : "下一題 ▶";
+      $("nextBtn").style.display = "inline-block";
+    } else {
+      attempts++;
+      btn.classList.add("wrong");
+      btn.disabled = true;
+      fb.className = "feedback try";
+      fb.textContent = "不對喔~~沒關係...再試試";
+      playGentle();
+    }
+  }
+
+  $("nextBtn").onclick = () => {
+    const s = state[active];
+    s.current++;
+    if (s.current < 10) {
+      renderQuestion();
+    } else {
+      s.finished = true;
+      renderAll(true);
+    }
+  };
+
+  function showFinish(celebrate) {
+    const s = state[active];
+    $("quizCard").classList.add("hidden");
+    $("finishCard").style.display = "block";
+    $("progressFill").style.width = "100%";
+    $("finalScore").textContent = `${s.score} 分`;
+
+    let msg;
+    if (s.score >= 90) msg = "🌟 太厲害了！你真的讀懂了課文，是閱讀小達人！";
+    else if (s.score >= 70) msg = "👍 讀得很好！再多想一想，你會更棒！";
+    else msg = "💪 很努力喔！再讀一次課文，相信你一定會更好！";
+    $("finalMsg").textContent = msg;
+
+    const hasNext = active < quizzes.length - 1;
+    $("nextQuizBtn").style.display = hasNext ? "inline-block" : "none";
+
+    if (celebrate) {
+      playApplause();
+      $("finishTitle").textContent = "測驗完成啦！";
+      setTimeout(() => {
+        $("finishTitle").textContent = `恭喜您獲得 ${s.score} 分！`;
+      }, 300);
+    } else {
+      $("finishTitle").textContent = `本組已完成，獲得 ${s.score} 分`;
+    }
+  }
+
+  $("restartBtn").onclick = () => {
+    state[active] = { current: 0, score: 0, finished: false };
+    renderAll(false);
+  };
+
+  $("nextQuizBtn").onclick = () => {
+    if (active < quizzes.length - 1) switchQuiz(active + 1);
+  };
+
+  $("readToggle").onclick = () => {
+    const body = $("passageBody");
+    const hidden = body.classList.toggle("hidden");
+    $("readToggle").textContent = hidden ? "📖 看課文" : "📕 收起課文";
+  };
+
+  function createPetals() {
+    const symbols = ["🌸", "🌼", "💮", "🌷"];
+    for (let i = 0; i < 14; i++) {
+      const p = document.createElement("div");
+      p.className = "petal";
+      p.textContent = symbols[i % symbols.length];
+      p.style.left = Math.random() * 100 + "vw";
+      p.style.animationDuration = (8 + Math.random() * 8) + "s";
+      p.style.animationDelay = (-Math.random() * 12) + "s";
+      document.body.appendChild(p);
+    }
+  }
+
+  function launchConfetti() {
+    const colors = ["#ff9ec4", "#ffd84d", "#8fc77a", "#7fb9ff"];
+    for (let i = 0; i < 24; i++) {
+      const c = document.createElement("div");
+      c.style.cssText = `position:fixed;top:-10px;left:${Math.random()*100}vw;width:9px;height:14px;
+        background:${colors[i % colors.length]};border-radius:3px;z-index:99;pointer-events:none;
+        transition:transform 1.6s ease-in, opacity 1.6s;`;
+      document.body.appendChild(c);
+      requestAnimationFrame(() => {
+        c.style.transform = `translate(${(Math.random()-.5)*120}px, ${window.innerHeight + 40}px) rotate(${Math.random()*720}deg)`;
+        c.style.opacity = "0";
+      });
+      setTimeout(() => c.remove(), 1700);
+    }
+  }
+
+  createPetals();
+  renderAll(false);
+</script>
+</body>
+</html>
